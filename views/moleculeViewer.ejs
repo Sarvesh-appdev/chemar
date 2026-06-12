@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet"
+        integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
+
+    <link rel="stylesheet" href="https://cdn.datatables.net/1.13.3/css/dataTables.bootstrap5.min.css">
+    <title>ChemAR</title>
+
+    <style>
+        body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between; 
+    min-height: 100vh; 
+    margin: 0;
+    color: white;
+    background: #202020;
+    position: relative; 
+    padding-bottom: 60px;
+}
+
+
+footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    text-align: center;
+    background: #202020;
+    color: white;
+    padding: 10px 0;
+    font-size: 14px;
+ 
+}
+
+        .content,
+        .content-display,
+        .content-jsmol {
+            border: 2px solid #333;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        .content-jsmol {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        #contro-panel2{
+            
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin-top: 20px;
+    padding: 20px;
+    border-radius: 4px;
+    background-color: #333;
+    width: 100%; 
+    max-width: 500px;
+    position: relative; 
+    box-sizing: border-box; 
+        }
+      
+#control-panel2 input[type="button"] {
+    font-size: 1rem;
+    padding: 10px 20px;
+    margin: 0 10px;
+    border-radius: 4px;
+    background-color: #0071EB;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+
+#control-panel2 input[type="button"]:hover {
+    background-color: #005bb5;
+}
+
+
+.content {
+    margin-bottom: 20px; 
+}
+        #control-panel,
+        #control-panel2 {
+            display: flex;
+            justify-content: center;
+            padding: 20px;
+            align-items: center;
+            border: 2px solid #333;
+            margin-bottom: 20px;
+            border-radius: 4px;
+        }
+
+        input[type=button] {
+            background-color: rgb(251, 251, 251);
+            border-radius: 4px;
+            border: 2px solid #333;
+        }
+
+        #backButton input[type=button] {
+            background-color: #555555;
+            color: white;
+            font-size: 1.13rem;
+            padding: 10px 20px;
+        }
+        
+        
+        #backButton {
+            position: static; 
+        }
+
+        @media screen and (min-width: 1024px) {
+            #backButton {
+                position: absolute;
+                left: 10px; 
+                top: 10px; 
+            }
+        }
+
+        #control-panel2 input[type=button] {
+            background-color: #0071EB;
+            color: white;
+            font-size: 1.13rem;
+            padding: 10px 20px;
+        }
+        #control-panel2 {
+            border: none;
+            background: none;
+            box-shadow: none;
+}
+        #toggle-button {
+            background-color: #097242;
+            color: white;
+            font-size: 1.13rem;
+            padding: 10px 20px;
+            border-radius: 4px;
+            border: none;
+            margin-top: 10px; 
+            margin-bottom: 10px; 
+            margin-left: 10px; 
+            margin-right: 10px;
+        }
+        
+    </style>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css">
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script> 
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
+    <script>
+        toastr.options = { escapeHtml: true, closeButton: true, progressBar: true };
+    </script>
+    <link id= "favicon" rel="icon" type="image/x-icon" href="/images/ChemAR logo.png">
+    s<link id="favicon_touchicon" rel="apple-touch-icon" href="/images/ChemAR logo.png"> 
+</head>
+
+<body>
+    <script src="https://www.gstatic.com/firebasejs/9.6.8/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.8/firebase-database-compat.js"></script>
+    <script src="/jmol-16.1.41/jsmol/JSmol.min.js"></script>
+    <script src="/jmol-16.1.41/jsmol/js/Jmol2.js"></script>
+
+    <!-- Back Button -->
+    <div id="backButton">
+        <a href="/molecules">
+            <input type="button" value="Back to Molecules">
+        </a>
+    </div>
+
+    <!-- Jmol Applet -->
+    <div id="jmolApplet"></div>
+
+    <script>
+        // Extract CID from the current URL
+        const currentURL = window.location.href;
+        const urlParts = currentURL.split('/');
+        const cid = urlParts[urlParts.length - 1];
+
+        Jmol.Info.j2sPath = '/jmol-16.1.41/jsmol/j2s';
+        Jmol.Info.serverURL = '/jmol-16.1.41/jsmol/php/jsmol.php';
+        jmolInitialize('/jmol-16.1.41/jsmol', true);
+
+        let extractedData;
+        const url = `/molfiles/${cid}`;
+
+        // Function to fetch data from the server
+        function fetchData() {
+            const xhr = new XMLHttpRequest();
+            xhr.open('GET', url, false);
+            xhr.send();
+
+            if (xhr.status === 200) {
+                extractedData = xhr.responseText.substring(0, xhr.responseText.indexOf("END")).trim();
+                extractedData = '|' + extractedData.replace(/\n/g, '|').replace(/\r/g, '') + 'END|';
+                return Promise.resolve(extractedData);
+            } else {
+                return Promise.reject(new Error("Something went wrong"));
+            }
+        }
+
+        // Fetch data and render the Jmol applet
+        fetchData()
+            .then(data => {
+                jmolSetAppletColor('0x202020');
+                jmolApplet(['500', '400'], "set antialiasdisplay\;load data \"mydata\"" + data + "$$$$||end \"mydata\";spin on;background HOVER[NONE];", '0');
+            })
+            .catch(error => {
+                console.error(error);
+            });
+
+        // Toggle Spin button
+        jmolButton("spin @ {!_spinning}", "Toggle Spin", "toggle-button");
+
+        </Script>
+        <Script>
+        // Slider for Van der Waals Radius
+        var slider = document.createElement("input");
+        var title = document.createElement("h5");
+        title.innerHTML = "Van der Waals Radius";
+        document.body.appendChild(title);
+        slider.type = "range";
+        slider.min = 0.2;
+        slider.max = 1.0; // Above 1 does not render any difference
+        slider.step = 0.1;
+        slider.value = 0.3;
+
+        var label = document.createElement("span");
+        label.innerHTML = slider.value;
+
+        slider.addEventListener("input", function () {
+            label.innerHTML = slider.value;
+            // Due to a bug in JSmol, I have to offset the value of any integer-parsed value very slightly.
+            // JSmol appears to not auto-parse the value as a float in it's method, so I have to set any value that could be parsed as an int to a slightly offset float
+            // The exact value for the offset is 0.001 added to the size.
+            let useValue = slider.value;
+            if (parseInt(useValue) == slider.value) {
+                useValue = parseFloat(useValue) + 0.001;
+            }
+            changeVanDerSize(useValue);
+        });
+
+        document.body.appendChild(slider);
+        document.body.appendChild(label);
+    
+
+    <!-- Bond Size Control Panel -->
+    
+        var bondSizeSlider = document.createElement("input");
+        //add title for the slider
+        var bondSize = document.createElement("h5");
+        bondSize.innerHTML = "Bond Size";
+        document.body.appendChild(bondSize);
+        bondSizeSlider.type = "range";
+        bondSizeSlider.min = 0.1; // Minimum value for van der Waals radius
+        bondSizeSlider.max = 0.5; // Maximum value for van der Waals radius
+        bondSizeSlider.step = 0.1; // Step size for slider
+        bondSizeSlider.value = 0.2; // Default value for slider
+
+        // Create a label element to show the current value
+        var currentValue = document.createElement("span");
+        currentValue.innerHTML = bondSizeSlider.value;
+
+        // Add an event listener to the slider
+        bondSizeSlider.addEventListener("input", function () {
+            // Update the label with the current value
+            currentValue.innerHTML = bondSizeSlider.value;
+            // Send a Jmol script command to change the van der Waals radius
+            // jmolScript("spacefill " + slider1.value);
+            changeBondSize(bondSizeSlider.value);
+        });
+
+        // Append the slider and the label to the document body
+        document.body.appendChild(bondSizeSlider);
+        document.body.appendChild(currentValue);
+
+    </script>
+
+
+    <script>
+        // Function to change Van-Der-Waals radius size
+        function changeVanDerSize(value) {
+            jmolScript("spacefill " + Float.$valueOf(value))
+        }
+        // Function to change bond size
+        function changeBondSize(value) {
+            jmolScript("wireframe " + value);
+        }
+    </script>
+
+    <!-- Additional Control Panel -->
+
+    <div id="control-panel2">
+        <input type="button" value="Get obj file" id="get-obj" onclick='jmolScript("write " + cid + ".obj;")'>
+        <% if (isAdmin) { %>
+            <input type="button" id="saveAsModelBtn"  value="Save Model" onclick="openModal()">
+        <% } %>
+    </div>
+
+    <!-- Modal Structure for Save Model -->
+<div id="saveModelModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2>Save Model</h2>
+        <form id="modelForm">
+            <div class="form-group">
+                <label for="modelName">Model Name:</label>
+                <input type="text" id="modelName" name="modelName" required>
+            </div>
+            <div class="form-group">
+                <label for="modelDesc">Model Description:</label>
+                <textarea id="modelDesc" name="modelDesc" required></textarea>
+            </div>
+            <div class="form-group">
+                <label for="fileName">File Name:</label>
+                <input type="text" id="fileName" name="fileName" required>
+            </div>
+            <button type="button" onclick="submitModelForm()">Save</button>
+        </form>
+    </div>
+</div>
+
+    <style>
+    
+    #get-obj {
+        position: static; 
+    }
+
+    @media screen and (min-width: 1024px) {
+        #get-obj {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+        }
+    }
+
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 9010;
+            overflow: auto; 
+        }
+
+   
+        .modal-content {
+            background-color: #ffffff;
+            color: #333333;
+            padding: 20px;
+            border-radius: 5px;
+            width: 90%; 
+            max-width: 500px; 
+            box-sizing: border-box;
+            z-index: 9011;
+            position: relative;
+            margin: 5% auto; 
+        }
+
+        
+        .close {
+            position: absolute;
+            top: 10px;
+            right: 15px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #333333;
+            cursor: pointer;
+        }
+
+        .close:hover {
+            color: #ff0000;
+        }
+
+
+        input[type="text"],
+        textarea {
+            width: 100%;
+            padding: 8px;
+            margin-bottom: 15px;
+            background-color: #ffffff;
+            color: #333333;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+
+      
+        button {
+            display: block;
+            margin: 20px auto 0;
+            padding: 10px 20px;
+            background-color: #0071EB;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background-color: #005bb5;
+        }
+
+        /* Responsive adjustments for mobile devices */
+@media (max-width: 768px) {
+   
+    html, body {
+        overflow-x: hidden; 
+        width: 100%; 
+    }
+
+
+    #jmolApplet {
+    position: relative;
+
+    flex-direction: column;
+    align-items: center; 
+    margin: auto; 
+    overflow: hidden; 
+
+    height: 0; /* Explicitly set to 0 to remove extra space */
+    padding: 0; /* Remove any padding */
+    border: none; /* Optional: Ensure no borders add to size */
+}
+
+#jmolApplet canvas {
+    max-width: 100%; 
+}
+
+.jsmol-text {
+    margin-top: 10px; 
+    text-align: center; 
+    font-size: 14px; 
+    color: white;
+}
+
+    
+    .modal-content {
+        width: 90%;
+        max-width: 400px; 
+        margin: auto;
+        box-sizing: border-box;
+    }
+
+    #control-panel2 input[type="button"],
+    #toggle-button,
+
+    
+
+    
+    h5,
+    span {
+        text-align: center;
+    }
+
+  
+    input[type="text"],
+    textarea {
+        margin-bottom: 10px;
+    }
+    input[type="text"],
+        textarea {
+            width: 50%;
+            
+        }
+     
+.form-group {
+    display: flex;
+    flex-direction: column; 
+    
+  
+    padding: 10px;
+    margin-bottom: 15px;
+
+}
+
+
+.form-group label {
+    font-size: 16px; 
+    margin-bottom: 5px; 
+    color: #333; 
+}
+
+
+.form-group input[type="text"],
+.form-group textarea {
+    width: 100%; 
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    font-size: 14px;
+    box-sizing: border-box;
+}
+
+
+.form-group textarea {
+    resize: none; 
+    height: 80px; 
+}
+
+
+button {
+    display: block;
+    margin: 20px auto 0;
+    padding: 10px 20px;
+    background-color: #0071EB;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+button:hover {
+    background-color: #005bb5;
+}
+
+
+.modal-content {
+    width: 90%;
+    max-width: 400px;
+    margin: auto;
+    border: 1px solid #ccc;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+.modal{
+    width: 100%;
+}
+        
+}
+    </style>
+
+    <script>
+    
+        
+        //If the save modal btn is clicked 
+        function openModal() {
+            document.getElementById("saveModelModal").style.display = "block";
+        }
+        
+        // Close Modal Function
+        function closeModal() {
+            document.getElementById("saveModelModal").style.display = "none";
+        }
+        // Refresh the page after saved btn is clicked 
+        function RefreshPage() {
+            document.getElementById("saveModelModal").style.display = "none";
+            window.location.reload();
+        }
+
+        
+
+        // Submit Form
+        function submitModelForm() {
+            const modelName = document.getElementById("modelName").value.trim();
+            const modelDesc = document.getElementById("modelDesc").value.trim();
+            const fileName = document.getElementById("fileName").value.trim();
+
+            // Validate Inputs
+            if (!modelName || !modelDesc || !fileName) {
+                alert("All fields are required.");
+                return;
+            }
+
+            // Encode the model name, description, and file name
+            const encodedModelName = encodeURIComponent(modelName);
+            const encodedModelDesc = encodeURIComponent(modelDesc);
+            const encodedFileName = encodeURIComponent(fileName);
+
+            
+
+            // Call JmolScript to save model
+            jmolScript(`write ${window.location.origin}/addmodel/quickSaveModel/${encodedModelName}/${encodedModelDesc}/${encodedFileName}.obj`);
+            
+            // Poll model status
+            pollModelStatus(modelName);
+        }
+
+        // check if the model has been saved or not
+        function pollModelStatus(normalModelName) {
+            let notified = false; // Flag to ensure notification shows only once
+            let pollCount = 0; // Counter to track polling attempts
+            const maxPolls = 30; // Maximum number of polls (30 seconds with 1-second intervals)
+
+            // check periodically to see if model was saved, if so check for success or error messages
+            const interval = setInterval(async () => {
+                pollCount++;
+                
+                // Stop polling after maxPolls attempts
+                if (pollCount >= maxPolls) {
+                    clearInterval(interval);
+                    if (!notified) {
+                        toastr.error('Save operation timed out. Please try again.', 'Timeout', {
+                            timeOut: 3000,
+                            positionClass: 'toast-top-right',
+                            progressBar: true
+                        });
+                    }
+                    return;
+                }
+                try {
+                    const response = await fetch(`${window.location.origin}/addmodel/modelStatus/${normalModelName}`);
+                    const data = await response.json();
+        
+                    // If there's an error and we haven't shown the error notification
+                    if (data.isSaved && data.isSaved.error && !notified) {
+                        notified = true;
+                        clearInterval(interval);
+                        toastr.error(data.isSaved.error + ", Try Changing the Name or Description", 'Error', {
+                            timeOut: 3000,
+                            positionClass: 'toast-top-right',
+                            progressBar: true
+                        });
+                    } 
+                    // If the model is successfully saved and we haven't shown the success notification
+                    else if (data.isSaved && data.isSaved.success && !notified) {
+                        notified = true;
+
+                        // Close the modal
+                        closeModal();
+
+                        clearInterval(interval);
+                        toastr.success('Model Added Successfully', 'Success', {
+                            timeOut: 1500,
+                            positionClass: 'toast-top-right',
+                            progressBar: true
+                        });
+                        setTimeout(() => {
+                            window.location.href = "/molecules";
+                        }, 1500);
+                    }
+                } catch (error) {
+                    console.error('Error polling model status:', error);
+                }
+            }, 1000); // Poll every 1 second instead of 1 millisecond
+        }
+    </script>
+    
+</body>
+</html>
+<%- include('partials/footer') %>

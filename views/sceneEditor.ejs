@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <title>Scene Editor</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-rbsA2VBKQhggwzxH7pPCaAqO46MgnOM80zW1RWuH61DGLwZJEdK2Kadq2F9CUG65" crossorigin="anonymous">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.css">
+
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.6.3/jquery.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/toastr.js/2.1.4/toastr.min.js"></script>
+    <script>
+        toastr.options = { escapeHtml: true, closeButton: true, progressBar: true };
+    </script>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "../js/three.module.js"
+            }
+        }
+    </script>
+
+    <style>
+        body { 
+            background-color : #202020;
+            margin: 0; 
+        }
+
+        #three-area{
+            height: 100vh;
+            width: 100%;
+        }
+        #gui-area{
+            position: absolute;
+            top: 0;
+            left: 0;
+            max-width: 500px;
+            z-index: 1000 !important;
+        }
+        .gui-width{
+            max-width: 500px;
+        }
+        #body-container{
+            position: relative;
+            overflow: hidden;
+        }
+
+        #editor-back-button{
+            float:left;
+        }
+        
+        .bg-black{
+            background-color: #1f2326 !important;
+        }
+        .transparent-blur{
+            background-color: rgba(31, 35, 38, 0.7);
+        }
+        .blur-10{
+            backdrop-filter: blur(10px);
+        }
+
+
+
+        @media (max-width: 576px) { 
+            .offcanvas{
+                width:100% !important;
+            }  
+         }
+
+        @media (min-width: 576px) { 
+            .offcanvas{
+                width:55% !important;
+            }  
+         }
+
+        @media (min-width: 768px) { 
+            .offcanvas{
+                width:50% !important;
+            }  
+         }
+
+        @media (min-width: 992px) { 
+            .offcanvas{
+                width:50% !important;
+            }
+         }
+
+        @media (min-width: 1200px) { 
+            .offcanvas{
+                width:45% !important;
+            }
+         }
+
+        @media (min-width: 1400px) { 
+            .offcanvas{
+                width:35% !important;
+            }
+         }
+
+    </style> 
+</head>
+<body>
+    <div id = "body-container">
+        <div id ="three-area"></div>
+        <div id="gui-area">
+            <div class="gui-width">
+                <div class = "container">
+                    <div class = "row mt-3">
+                        <div class = "col">
+                            <a href="/scenes" id="editor-back-button" class="btn btn-outline-light">
+                                Back
+                            </a>
+                            <button type="button" id = "main-menu-button" class="btn btn-outline-light" data-bs-toggle="offcanvas" data-bs-target="#mainMenu" aria-controls="mainMenu">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-menu-app-fill" viewBox="0 0 16 16">
+                                    <path d="M0 1.5A1.5 1.5 0 0 1 1.5 0h2A1.5 1.5 0 0 1 5 1.5v2A1.5 1.5 0 0 1 3.5 5h-2A1.5 1.5 0 0 1 0 3.5v-2zM0 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V8zm1 3v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2H1zm14-1V8a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v2h14zM2 8.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zm0 4a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z"/>
+                                </svg>
+                                Toggle Menu
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="offcanvas offcanvas-start text-white transparent-blur blur-10" data-bs-scroll="true" data-bs-backdrop="false" tabindex="-1" id="mainMenu" aria-labelledby="mainMenu">
+                        <div class="offcanvas-header bg-black border-bottom">
+                            <a href="/scenes" id="editor-back-button" class="btn btn-outline-light">
+                                Back
+                            </a>
+                        <button type="button" class="btn btn-light" data-bs-dismiss="offcanvas" aria-label="Close">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-menu-app" viewBox="0 0 16 16">
+                                <path d="M0 1.5A1.5 1.5 0 0 1 1.5 0h2A1.5 1.5 0 0 1 5 1.5v2A1.5 1.5 0 0 1 3.5 5h-2A1.5 1.5 0 0 1 0 3.5v-2zM1.5 1a.5.5 0 0 0-.5.5v2a.5.5 0 0 0 .5.5h2a.5.5 0 0 0 .5-.5v-2a.5.5 0 0 0-.5-.5h-2zM0 8a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2V8zm1 3v2a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-2H1zm14-1V8a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v2h14zM2 8.5a.5.5 0 0 1 .5-.5h9a.5.5 0 0 1 0 1h-9a.5.5 0 0 1-.5-.5zm0 4a.5.5 0 0 1 .5-.5h6a.5.5 0 0 1 0 1h-6a.5.5 0 0 1-.5-.5z"/>
+                            </svg>
+                            Toggle Menu
+                        </button>
+    
+                        <h3 class="offcanvas-title fw-bold" id="offcanvasScrollingLabel">
+                            ChemAR
+                        </h3>
+                        </div>
+                        <div class="offcanvas-body">
+                            <div class = "row">
+                                <h4 id="currentScene">Scene</h4>
+                                <p id = "fileName"></p>
+                                <p id = "sceneName"></p>
+                                <p id = "sceneDescription"></p>
+                            </div>
+                            <div class = "row">
+                                <div class = "col-12">
+                                    <div class="d-grid gap-2">
+                                        <button type="button" class="btn btn-warning" data-bs-toggle="modal" data-bs-target="#saveModal">
+                                            Save Changes
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                           
+                            <hr>
+                            <div class = "row">
+                                <div class = "col-4 ">
+                                    <h4>Scene Sheet</h4>
+                                </div>
+                                <div class = "col-4 offset-4">
+                                    <button type="button" class="btn btn-outline-light float-end" data-bs-toggle="collapse" href="#fileMenu" role="button" aria-expanded="false" aria-controls="fileMenu">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-file-richtext" viewBox="0 0 16 16">
+                                            <path d="M7 4.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0zm-.861 1.542 1.33.886 1.854-1.855a.25.25 0 0 1 .289-.047l1.888.974V7.5a.5.5 0 0 1-.5.5H5a.5.5 0 0 1-.5-.5V7s1.54-1.274 1.639-1.208zM5 9a.5.5 0 0 0 0 1h6a.5.5 0 0 0 0-1H5zm0 2a.5.5 0 0 0 0 1h3a.5.5 0 0 0 0-1H5z"/>
+                                            <path d="M2 2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V2zm10-1H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1V2a1 1 0 0 0-1-1z"/>
+                                          </svg>
+                                        Load .png File
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12 mt-2">
+                                  <div class="collapse multi-collapse" id="fileMenu">
+                                    <div class="mb-3">
+                                        <input class="form-control" type="file" id="sceneFileInput" accept=".png">
+                                      </div>
+                                  </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class = "row">
+                                <div class="col-7">
+                                    <h4>Tracking Marker</h4>
+                                </div>
+                                <div class = "col-5">
+                                    <button type="button" class="btn btn-outline-light float-end" data-bs-toggle="collapse" href="#trackerMenu" role="button" aria-expanded="false" aria-controls="trackerMenu">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrows-move" viewBox="0 0 16 16">
+                                            <path fill-rule="evenodd" d="M7.646.146a.5.5 0 0 1 .708 0l2 2a.5.5 0 0 1-.708.708L8.5 1.707V5.5a.5.5 0 0 1-1 0V1.707L6.354 2.854a.5.5 0 1 1-.708-.708l2-2zM8 10a.5.5 0 0 1 .5.5v3.793l1.146-1.147a.5.5 0 0 1 .708.708l-2 2a.5.5 0 0 1-.708 0l-2-2a.5.5 0 0 1 .708-.708L7.5 14.293V10.5A.5.5 0 0 1 8 10zM.146 8.354a.5.5 0 0 1 0-.708l2-2a.5.5 0 1 1 .708.708L1.707 7.5H5.5a.5.5 0 0 1 0 1H1.707l1.147 1.146a.5.5 0 0 1-.708.708l-2-2zM10 8a.5.5 0 0 1 .5-.5h3.793l-1.147-1.146a.5.5 0 0 1 .708-.708l2 2a.5.5 0 0 1 0 .708l-2 2a.5.5 0 0 1-.708-.708L14.293 8.5H10.5A.5.5 0 0 1 10 8z"/>
+                                          </svg>
+                                          Move
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12 mt-2">
+                                    <div class="collapse multi-collapse" id="trackerMenu">
+                                        <div class = "col-12">
+                                            <div class = "row">
+                                                <div class = "col-2">
+                                                    <label for="marker-x" class="form-label">Offset X</label>
+                                                </div>
+                                                <div class = "col-7">
+                                                    <input type="range" class="form-range" id="markerXInput" min="0" max="11"  step=".01" value="0" oninput="markerXSlider.value = markerXInput.value" >
+                                                </div>
+                                                <div class = "col-3">
+                                                    <input type="number" class="form-control" id="markerXSlider" min="0" max="11" step=".01" value="0" oninput="markerXInput.value = markerXSlider.value">
+                                                </div>
+                                            </div>
+
+                                            <div class = "row mt-2">
+                                                <div class = "col-2">
+                                                    <label for="marker-y" class="form-label">Offset Y</label>
+                                                </div>
+                                                <div class = "col-7">
+                                                    <input type="range" class="form-range" id="markerYInput"  min="0" max="11" step=".01" value="0" oninput="markerYSlider.value = markerYInput.value" >
+
+                                                </div>
+                                                <div class = "col-3">
+                                                    <input type="number" class="form-control"  id="markerYSlider"  min="0" max="11" step=".01" value="0" oninput="markerYInput.value = markerYSlider.value" >
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <hr>
+                            <div class = "row">
+                                <div class="col-4">
+                                    <h4>Add Models</h4>
+                                </div>
+                                <div class = "col-8">
+                                    <button type="button" class="btn btn-outline-light float-end" data-bs-toggle="collapse" href="#chooseModelMenu" role="button" aria-expanded="false" aria-controls="chooseModelMenu">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-search" viewBox="0 0 16 16">
+                                            <path d="M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z"/>
+                                          </svg>
+                                        Choose Model
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-12 mt-2">
+                                  <div class="collapse multi-collapse" id="chooseModelMenu">
+                                    <%- include('partials/addModelsToScene') %>
+                                  </div>
+                                </div>
+                            </div>
+                    
+                            <hr>
+                            <div class = "row">
+                                <h4>Current Models</h4>
+                                <div class = "col-12">
+                                    <div id = "molecule-list"></div>
+                                </div>
+                            </div>
+
+                            <hr>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal fade" id="saveModal" tabindex="-1" aria-labelledby="saveModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-white">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="saveModalLabel">Save Changes?</h1>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>Do you want to save your changes?</p>
+                    <p class="text-warning">This will overwrite the current version of the file saved on the server.</p>
+                    <div class="row">
+                        <div class="col-4">
+                            <label for="newNameInput" class="form-label">Scene Name</label>
+                        </div>
+                        <div class="col-8">
+                            <input type="text" class="form-control" id="newNameInput" required>
+                        </div>
+                    </div>
+                    <div class="row mt-3">
+                        <div class="col-4">
+                            <label for="newDescriptionInput" class="form-label">Scene Description</label>
+                        </div>
+                        <div class="col-8">
+                            <input type="text" class="form-control" id="newDescriptionInput" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="saveBtn" class="btn btn-warning">Save changes</button>
+                </div>
+            </div>
+        </div>
+    </div>    
+    
+
+    <div class="modal fade" id="loadModal" tabindex="-1" aria-labelledby="loadModalLabel" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content bg-dark text-white">
+                <div class="modal-header">
+                    <h1 class="modal-title fs-5" id="loadModalLabel">Save before loading?</h1>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p>
+                        Do you want to save your changes before opening another scene?
+                    </p>
+                    <p class = "text-warning">
+                        This will overwrite the current version of the file saved on the server.
+                    </p>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" id="loadNoSaveBtn" class="btn btn-danger" data-bs-dismiss="modal">Do not save changes</button>
+                    <button type="button" id="loadSaveBtn" class="btn btn-warning">Save changes and switch</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Modal -->
+<div class="modal fade" id="deleteModal" tabindex="-1" aria-labelledby="deleteModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark">
+            <div class="modal-header">
+                <h5 class="modal-title text-white" id="deleteModalLabel">Confirm Removal</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" id="confirmDeleteBtn" class="btn btn-danger" data-bs-dismiss="modal">Remove</button>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+    .modal-content .modal-body {
+        color: white;
+    }
+</style>
+
+    <script type= "module">
+        import { createModel } from '/js/scenes/rendering.js';
+        import {
+            initScene,
+            addModelToScene,
+            onMarkerXChange,
+            onMarkerYChange,
+            updateSceneImg,
+            exportSceneData
+        } from '/js/scenes/scene-mgmt.js';
+        import { addMolToMenu } from '/js/scenes/add-mol-to-menu.js';
+
+        var fileName = document.getElementById("fileName");
+        var sceneName = document.getElementById("sceneName");
+        var sceneDescription = document.getElementById("sceneDescription");
+        let sceneNameInput = document.getElementById('newNameInput');
+        let sceneDescriptionInput = document.getElementById('newDescriptionInput');
+        const threeArea = document.getElementById('three-area');
+
+        // mooleculeList is also used at partials/addModelsToScene.ejs
+        const moleculeList = document.getElementById('molecule-list');
+
+        const markerXSlider = document.getElementById('markerXSlider');
+        const markerXInput = document.getElementById('markerXInput');
+        const markerYSlider = document.getElementById('markerYSlider');
+        const markerYInput = document.getElementById('markerYInput');
+
+        let scene;
+        let markerData;
+
+        let requestedFile = window.location.pathname.substring(window.location.pathname.lastIndexOf('/') + 1);
+
+        fetch('/scenes' + '/' + requestedFile, {
+            credentials: 'include'})
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error(`Server returned status code ${response.status}`);
+                }
+                return response.json();
+            })
+            .then(async data => {
+                scene = data;
+                fileName.innerHTML = "File name: " + requestedFile;
+                // fileName.textContent, sceneName.textContent, sceneDescription.textContent;
+                sceneName.innerHTML = "Scene name: " + scene.name;
+                sceneDescription.innerHTML = "Scene desc: " + scene.desc;
+                sceneNameInput.value = scene.name;
+                sceneDescriptionInput.value = scene.desc;
+                markerData = scene.trackingMarker
+               
+                initScene(scene.png, markerData, threeArea, window);
+                
+                markerXSlider.value = markerData.position.x;
+                markerXInput.value = markerData.position.x;
+                markerYSlider.value = markerData.position.y;
+                markerYInput.value = markerData.position.y;
+
+                // Draw each molecule in three when sceneEditor is loaded.
+                let counter = 0;
+                for(let item of scene.molecules) {
+                    
+                    const modelInfo = item.modelInfo;
+                    const model = await createModel(modelInfo, item.position, item.rotation, item.scale);
+                    
+                    addModelToScene(modelInfo, model, item.cjson);
+                    addMolToMenu(model, modelInfo.name, moleculeList, scene, counter);
+                    counter++;
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error(error.message, "Failed to load scene");
+            });
+
+
+            function validateName() {
+                const nameInput = document.getElementById("newNameInput").value;
+                const descriptionInput = document.getElementById("newDescriptionInput").value;
+
+                if (nameInput.trim() === "" || descriptionInput.trim() === "") {
+                    return false;
+                }
+                
+                return true;
+            }
+
+        let offcanvas = document.getElementById('mainMenu')
+        offcanvas.classList.add('show')
+
+        markerXSlider.addEventListener('input', onMarkerXChange);
+        markerXInput.addEventListener('input', onMarkerXChange);
+        markerYSlider.addEventListener('input', onMarkerYChange);
+        markerYInput.addEventListener('input', onMarkerYChange);
+
+// When the admin saves changes to the scene editor.
+document.getElementById("saveBtn").addEventListener('click', () => {
+    if (!validateName()) {
+        toastr.error("Please enter a name and description");
+    } else {
+        
+        const oldSceneName = scene.name; 
+        var newSceneName = sceneNameInput.value;
+        var newSceneDescription = sceneDescriptionInput.value;
+
+        let pngFileToUpdate = scene.png;
+        if (pngFileName) {
+            pngFileToUpdate = pngFileName;
+        }
+
+        const { markerData, molecules } = exportSceneData();
+
+        scene = {
+            "name": newSceneName,
+            "desc": newSceneDescription,
+            "png": pngFileToUpdate,
+            "trackingMarker": markerData,
+            "molecules": molecules,
+        }
+        updateSceneCatalog(oldSceneName, newSceneName, newSceneDescription);
+        // Save scene catalog file
+        fetch(`/sceneEditor/save/${oldSceneName}`, {
+            method: "POST",
+            headers: {
+                'Content-Type': "application/json"
+            },
+            body: JSON.stringify(scene)
+        })
+        .then(async response => {
+            const body = await response.json().catch(_err => ({}));
+            if (response.status === 401 && body.error) {
+                throw new Error(body.error);
+            } else if (!response.ok) {
+                throw new Error(`Server returned error code ${response.status}`);
+            }
+            return body;
+        })
+        .then(data => {
+            console.log(data); // log the response data to the console
+                     
+            // Close the modal
+            var saveModal = new bootstrap.Modal(document.getElementById('saveModal'));
+            saveModal.hide();
+
+            // Redirect the user to the scenes page
+            window.location.href = "/scenes";
+        })
+        .catch(err => {
+            console.error(err);
+            toastr.error(err.message, "Failed to save scene");
+        });
+    }
+});
+
+function updateSceneCatalog(oldSceneName, newSceneName, newSceneDescription) {
+    fetch(`/sceneEditor/updateCatalog/${oldSceneName}`, {
+        method: "POST",
+        headers: {
+            'Content-Type': "application/json"
+        },
+        body: JSON.stringify({
+            name: newSceneName,
+            description: newSceneDescription
+        })
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log(data); // Log the response data to the console
+    })
+    .catch(err => {
+        console.error(err);
+    });
+}
+
+        const sceneFileInput = document.getElementById('sceneFileInput');
+        let pngFileName;
+
+        sceneFileInput.addEventListener('change', function(e) {
+            const file = sceneFileInput.files[0];
+            if (!file) return;
+
+            // Extract the PNG file name
+            pngFileName = file.name;
+
+            const reader = new FileReader();
+            reader.addEventListener("load", () => {
+                // convert image file to base64 string
+                var xhr = new XMLHttpRequest();
+                xhr.open('POST', './upload/images', true);
+                xhr.setRequestHeader('Content-Type', 'application/json');
+                xhr.onload = function() {
+                    try {    
+                        let response;
+                        try {
+                            response = JSON.parse(xhr.responseText);
+                        } catch (error) {
+                            // ignore invalid JSON error
+                            if (error instanceof SyntaxError) {
+                                response = {};
+                            } else {    
+                                throw error;
+                            }
+                        }
+
+                        if (xhr.status === 200) {
+                            if (response.success) {
+                                updateSceneImg(response.fileSrc);
+                            } else {
+                                console.error('Error: ' + response.message);
+                                throw new Error(response.message ?? "An unexpected error occurred");
+                            }
+                        } else if (xhr.status === 401 && response.error) {
+                            throw new Error(response.error);
+                        } else {
+                            console.error('Error: ' + xhr.status);
+                            throw new Error(`Server returned status code ${xhr.status}`);
+                        }
+                    } catch (error) {
+                        toastr.error(error.message, "Image upload failed");
+                    }
+                };
+                xhr.send(JSON.stringify({
+                    "image-name": pngFileName,
+                    "image-contents": reader.result
+                }));
+            }, false);
+
+            if (file) {
+                reader.readAsDataURL(file);
+            }
+        });
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.2.3/dist/js/bootstrap.bundle.min.js" integrity="sha384-kenU1KFdBIe4zVF0s0G1M5b4hcpxyD9F7jL+jjXkk+Q2h455rYXK/7HAuoJl+0I4" crossorigin="anonymous"></script>
+</body>
+</html>

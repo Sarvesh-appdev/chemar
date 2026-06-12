@@ -1,0 +1,175 @@
+<html>
+<head>
+<title>Jmol Helix Builder</title>
+<script type="text/javascript" src=JSmol.min.js></script>
+<script type="text/javascript" src="js/Jmol2.js"></script>
+<script type="text/javascript">
+
+functionsLoaded = false;
+
+function loadFunctions(trigger) {
+	if (!trigger) {
+		setTimeout("loadFunctions(1)",100)
+		return
+	}	
+	jmolScript(document.body.innerHTML + "\n\n;set echo top left; echo function createHelix(nResidues,phi,psi)|has been loaded")
+	jmolScript("")
+	functionsLoaded = true;
+}
+
+theScript = ""
+function makeHelix() {
+	if (!functionsLoaded)
+		loadFunctions(1)
+	var script = "createHelix(XX,XX,XX,XX)"
+		.replace("XX",document.getElementById("nResidues").value)
+		.replace("XX",document.getElementById("phi").value)
+		.replace("XX",document.getElementById("psi").value)
+		.replace("XX",self == top ? 0 : 1)
+	theScript = script
+	if (self != top)
+		top.getHelixResults = getHelixResults;
+	jmolScript(script + ";select *;model;calculate hbonds;draw helix;javascript getHelixResults();")
+	
+}
+
+function makeHelix2() {
+	if (!functionsLoaded)
+		loadFunctions(1)
+	var script = "createHelix(4,XX,XX,XX,XX,XX)"
+		.replace("XX",document.getElementById("phi1").value)
+		.replace("XX",document.getElementById("psi1").value)
+		.replace("XX",self == top ? 0 : 1)
+		.replace("XX",document.getElementById("phi2").value)
+		.replace("XX",document.getElementById("psi2").value)
+	theScript = script
+	if (self != top)
+		top.getHelixResults = getHelixResults;
+	script += ";select *;model;calculate hbonds;model;draw helix;/*draw ramachandran*/;javascript getHelixResults();"
+	jmolScript(script)
+	
+}
+
+function getHelixResults(trigger) {
+	if (!trigger) {
+		setTimeout("getHelixResults(1)",100)
+		return
+	}	
+	var s = jmolScriptEcho("select */1.1;write pdb");
+	document.getElementById("results").innerHTML = "<pre>REMARK   6 " + theScript + " " + document.location.href + "\n" + s + "</pre>"
+	if (self != top)
+		top.doButton("fromHelix");
+}
+
+
+function setStandard(value) {
+	if (!value)return
+	var S = value.split(",");
+	document.getElementById("phi").value = S[0];
+	document.getElementById("psi").value = S[1];
+	jmolScript("zap")
+}
+
+function setStandard2(value) {
+	if (!value)return
+	var S = value.split(",");
+	document.getElementById("phi1").value = S[0];
+	document.getElementById("psi1").value = S[1];
+	document.getElementById("phi2").value = S[2];
+	document.getElementById("psi2").value = S[3];
+	jmolScript("zap")
+}
+
+function setRandom() {
+	document.getElementById('phi').value = 999
+	document.getElementById('psi').value = 999
+}
+
+</script>
+</head>
+<body>
+
+<table border = 1 cellpadding=10>
+<tr>
+<script type="text/javascript">
+if (self == top) {
+  document.write("<td valign='top'>")
+  jmolApplet(500,"javascript loadFunctions()")
+  jmolBr()
+  jmolButton("console")
+  jmolButton("set quaternionframe 'P';quaternion relative derivative", "p-type rel. quat.")
+  document.write("</td>")
+}
+</script>
+<td valign='top'>
+<h3>Jmol Helix Builder</h3>
+This web page demonstrates advanced capabilities of <a target='_blank'href='https://chemapps.stolaf.edu/jmol/docs/examples-11/new.htm'>Jmol 11.5.45</a>. The script being run is embedded in the HTML page as an HTML comment. View the source to see how it works. 
+<br /><br />
+Enter values for the number of alanine residues you want in the chain along with the phi and psi angles for the helix. 
+A model will be created and displayed in the Jmol applet on the left. PDB file data for the model will be shown
+below this table.
+<br /><br /><br />
+<table><tr><td>
+<table>
+<tr><td align='right'>number of residues</td><td><input type='text' value='20' size='5' id='nResidues' /></td></tr>
+<tr><td></td><td>
+<select id='standards' onclick='setStandard(this.options[this.selectedIndex].value)'>
+<option value='' selected>select a helix type</option>
+<option value='-65,-40.0'>alpha helix</option>
+<option value='-74.0,-4.0'>3-10 helix</option>
+<option value='-57.1,-69.7'>pi helix</option>
+<option value='57.1,4.0'>alpha-L helix</option>
+<option value='-79,150'>Type II helices</option>
+<option value='-51,153'>collagen</option>
+<option value='-120,120'>beta-strand (120)</option>
+<option value='-135,135'>beta-strand (135)</option>
+<option value='180,180'>extended (180)</option>
+</select>
+<br />
+refs: <a target='_blank' href='http://www.imb-jena.de/ImgLibDoc/prot_struc/IMAGE_PROT_ELEMENTS.html'>JenaLib</a>
+<a target='_blank' href='http://www.bmb.uga.edu/wampler/tutorial/prot2.html'>uga</a>
+</td></tr>
+<tr><td align='right'>phi</td><td><input type='text' value='-65.0' size='5' id='phi' /></td></tr>
+<tr><td align='right'>psi</td><td><input type='text' value='-40.0' size='5' id='psi' /></td></tr>
+<tr><td align='right'></td><td><a href="javascript:setRandom()">random coil</a></td></tr>
+<tr><td></td><td><input type='button' value='Go' onclick='makeHelix()' /></tr>
+</table>
+</td>
+<td>
+
+<table>
+
+<tr><td align='right'>turn residues</td><td>4</td></tr>
+<tr><td></td><td>
+<select id='standards2' onclick='setStandard2(this.options[this.selectedIndex].value)'>
+<option value='' selected>select a turn type</option>
+<option value='-60,-30,-90,0'>I</option>
+<option value='-60,120,80,0'>II</option>
+<option value='-60,-30,-60,-30'>III</option>
+<option value='60,30,90,0'>I'</option>
+<option value='60,-120,-80,0'>II'</option>
+<option value='60,30,60,30'>III'</option>
+</select>
+</td></tr>
+<tr><td align='right'>phi1</td><td><input type='text' value='-60' size='5' id='phi1' /></td></tr>
+<tr><td align='right'>psi1</td><td><input type='text' value='-30' size='5' id='psi1' /></td></tr>
+<tr><td align='right'>phi2</td><td><input type='text' value='-90' size='5' id='phi2' /></td></tr>
+<tr><td align='right'>psi2</td><td><input type='text' value='0' size='5' id='psi2' /></td></tr>
+<tr><td></td><td><input type='button' value='Go' onclick='makeHelix2()' /></tr>
+</table>
+
+
+
+</td></tr></table>
+
+<br /><br /><br />
+<a target='_blank' href='http://www.stolaf.edu/people/hansonr'>Bob Hanson</a> 7/1/2008
+
+</td></tr>
+<tr> <td colspan='2'><span id='results'>PDB data will appear here. 
+
+</pre>
+</span></td></tr>
+</table>
+</body>
+</html>

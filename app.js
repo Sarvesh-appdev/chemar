@@ -1,0 +1,122 @@
+//these are the required modules for the server (I think)
+var fs = require("fs");
+var http = require("http");
+var https = require("https");
+
+var dotenv = require('dotenv'); // Using .Env file for email secret in localhost.
+var express = require("express");
+require('express-async-errors');
+dotenv.config({ path: './.env' }); // .env file path.
+
+var createError = require("http-errors");
+var path = require("path");
+var cookieParser = require("cookie-parser");
+var logger = require("morgan");
+var bodyParser = require('body-parser');
+
+var indexRouter = require('./routes/index');
+var adminRouter = require('./routes/admin');
+var allAdminRouter = require('./routes/allAdmin')
+var modelsRouter = require('./routes/models');
+var aboutRouter = require('./routes/about');
+
+var usersRouter = require('./routes/session');
+var moleculeRouter = require('./routes/molecules');
+var catalogRouter = require('./routes/catalog');
+var itemRouter = require('./routes/item');
+var scenesRouter = require('./routes/scenes');
+var sceneEditor = require('./routes/sceneEditor');
+var moleculeViewer = require('./routes/moleculeViewer');
+var sceneViewer = require('./routes/sceneViewer');
+var addMolecule = require('./routes/addMolecule');
+var addModel = require('./routes/addModel');
+var loginRouter = require('./routes/login');
+var sessionRouter = require('./routes/session');
+var logoutRouter = require('./routes/logout');
+var jmolRouter = require('./routes/jmol');
+var forgotPasswordRouter = require('./routes/forgotPasswordPage')
+var messageRouter = require('./routes/confirmationMessage')
+var refreshToken = require('./routes/refreshtoken')
+
+const initializeCache = require("./routes/cache/setup");
+
+//Forget Password Route
+var passwordResetRouter = require('./routes/passwordReset');
+
+var app = express();
+app.use(express.json({ limit: '1000gb' }));
+app.use(bodyParser.urlencoded({ limit: '1000gb', extended: true }));
+
+http.createServer(app).listen(8000);
+https
+  .createServer(
+    {
+      key: fs.readFileSync("key.pem"),
+      cert: fs.readFileSync("cert.pem"),
+    },
+    app
+  )
+  .listen(4000, () => {
+    console.log("server is running at port 4000");
+  });
+
+// view engine setup
+app.set("views", path.join(__dirname, "views"));
+app.set("view engine", "ejs");
+
+app.use(logger("dev"));
+app.use(express.json());
+app.use(express.urlencoded({ extended: false }));
+app.use(cookieParser("iauuhdfsoivfdsoviufh"));
+app.use(express.static(path.join(__dirname, "public")));
+app.use(express.urlencoded({ extended: true }));
+
+initializeCache();
+
+app.use('/', indexRouter);
+app.use('/users', usersRouter);
+app.use('/molecules', moleculeRouter);
+app.use('/catalog', catalogRouter);
+app.use('/item', itemRouter);
+app.use('/scenes', scenesRouter);
+app.use('/models', modelsRouter);
+
+app.use('/about', aboutRouter);
+app.use('/admin', adminRouter);
+app.use('/alladmin', allAdminRouter);
+
+app.use('/sceneviewer', sceneViewer);
+app.use('/sceneeditor', sceneEditor);
+app.use('/moleculeviewer', moleculeViewer);
+app.use('/addmolecule', addMolecule);
+app.use('/addmodel', addModel);
+app.use('/login', loginRouter);
+app.use('/session', sessionRouter);
+app.use('/logout', logoutRouter);
+app.use('/jmol', jmolRouter);
+app.use('/forgotPasswordPage', forgotPasswordRouter);
+app.use('/confirmationMessage', messageRouter);
+app.use('/refreshToken', refreshToken);
+app.use(bodyParser.json());
+app.use(bodyParser.urlencoded({ extended: false }));
+
+
+app.use('/passwordReset', passwordResetRouter);
+// catch 404 and forward to error handler
+app.use(function (req, res, next) {
+  next(createError(404));
+});
+
+// error handler
+app.use(function (err, req, res, next) {
+  // set locals, only providing error in development
+  res.locals.message = err.message;
+  res.locals.error = req.app.get("env") === "development" ? err : {};
+
+  //   // render the error page
+  res.status(err.status || 500);
+  res.render("error", { title: "MoleculAR - Error" });
+});
+
+
+module.exports = app;
