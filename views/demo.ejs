@@ -1,0 +1,1061 @@
+<%- include('partials/header') %>
+<% if (isowner) { %>
+  <%- include('partials/navbarowner') %>
+<% } else if (isAdmin) { %>
+  <%- include('partials/navbarAdmin') %>
+<% } else { %>
+  <%- include('partials/navbar') %>
+<% } %>
+
+<script src="/js/three.js"></script>
+<script src="/jsartoolkit5/artoolkit.min.js"></script>
+<script src="/jsartoolkit5/artoolkit.api.js"></script>
+<script src="/threex/threex-artoolkitsource.js"></script>
+<script src="/threex/threex-artoolkitcontext.js"></script>
+<script src="/threex/threex-arbasecontrols.js"></script>
+<script src="/threex/threex-armarkercontrols.js"></script>
+<script src="/js/convertMolFileToJSON.js"></script>
+<script src="https://cdn.rawgit.com/davidshimjs/qrcodejs/gh-pages/qrcode.min.js"></script>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "/js/three.module.js"
+  }
+}
+</script>
+
+<style>
+  body.main-background-color {
+    background: #12151a;
+    color: #f1f5f9;
+  }
+
+  .demo-shell {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 16px 20px 84px;
+  }
+
+  .demo-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 14px 18px;
+    background: rgba(25, 31, 40, 0.9);
+    border: 1px solid rgba(0, 212, 255, 0.25);
+    border-radius: 12px;
+  }
+
+  .demo-title {
+    margin: 0;
+    font-size: 1.35rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .demo-badge {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 9px;
+    border-radius: 999px;
+    background: rgba(0, 212, 255, 0.16);
+    color: #00d4ff;
+    border: 1px solid rgba(0, 212, 255, 0.4);
+  }
+
+  .demo-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 390px;
+    gap: 16px;
+    align-items: start;
+  }
+
+  @media (max-width: 1080px) {
+    .demo-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .viewport-card {
+    position: relative;
+    background: radial-gradient(circle at 50% 35%, #1f2937 0%, #0d1117 100%);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    overflow: hidden;
+    height: 640px;
+    box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+  }
+
+  @media (max-width: 768px) {
+    .viewport-card {
+      height: 460px;
+    }
+  }
+
+  #demoCanvasHost,
+  #webcamArHost {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  #webcamArHost {
+    display: none;
+    background: #000;
+  }
+
+  #webcamArHost video,
+  #webcamArHost canvas {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover !important;
+  }
+
+  .hud-top {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 8px;
+    pointer-events: none;
+    z-index: 20;
+  }
+
+  .hud-pill {
+    pointer-events: auto;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    border-radius: 10px;
+    padding: 8px 12px;
+    font-size: 0.82rem;
+    color: #e2e8f0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: #22c55e;
+    box-shadow: 0 0 8px #22c55e;
+    flex-shrink: 0;
+  }
+
+  .status-dot.amber {
+    background: #f59e0b;
+    box-shadow: 0 0 8px #f59e0b;
+  }
+
+  .status-dot.red {
+    background: #ef4444;
+    box-shadow: 0 0 8px #ef4444;
+  }
+
+  .hud-bottom {
+    position: absolute;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  .hud-bottom > * {
+    pointer-events: auto;
+  }
+
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    background: rgba(15, 23, 42, 0.82);
+    backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 10px;
+    padding: 6px 10px;
+    font-size: 0.75rem;
+  }
+
+  .legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    display: inline-block;
+    border: 1px solid rgba(255, 255, 255, 0.35);
+  }
+
+  .controls-card {
+    background: rgba(25, 31, 40, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .panel-section {
+    background: rgba(15, 20, 27, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    padding: 12px;
+  }
+
+  .panel-label {
+    font-size: 0.74rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #00d4ff;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .mode-switch {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .btn-demo {
+    font-size: 0.84rem;
+    font-weight: 600;
+    border-radius: 8px;
+    padding: 7px 10px;
+  }
+
+  .diag-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    font-size: 0.8rem;
+  }
+
+  .diag-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 0;
+    border-bottom: 1px dashed rgba(255, 255, 255, 0.07);
+  }
+
+  .diag-row:last-child {
+    border-bottom: none;
+  }
+
+  .diag-badge {
+    font-size: 0.72rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+
+  .diag-ok {
+    background: rgba(34, 197, 94, 0.16);
+    color: #4ade80;
+    border: 1px solid rgba(34, 197, 94, 0.35);
+  }
+
+  .diag-warn {
+    background: rgba(245, 158, 11, 0.16);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+  }
+
+  .talking-points {
+    font-size: 0.82rem;
+    color: #cbd5e1;
+    line-height: 1.45;
+  }
+
+  .talking-points li {
+    margin-bottom: 6px;
+  }
+
+  .quick-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+</style>
+
+<div class="demo-shell">
+  <div class="demo-header">
+    <div>
+      <h1 class="demo-title">
+        ChemAR Interactive Demo
+        <span class="demo-badge">Zero-Install WebAR</span>
+      </h1>
+      <div class="text-secondary small mt-1">
+        Live browser demonstration of Three.js <code>.mol</code> &amp; <code>.obj/.mtl</code> rendering, AR.js Kanji tracking, pose smoothing, and cross-device fallbacks.
+      </div>
+    </div>
+    <div class="quick-links">
+      <a href="/molecules" class="btn btn-outline-light btn-sm">Molecule Catalog</a>
+      <a href="/scenes" class="btn btn-outline-light btn-sm">AR Scenes</a>
+      <a href="/moleculeViewer/5280795" class="btn btn-outline-info btn-sm">JSmol 3D Viewer</a>
+      <a href="/sceneViewer/Tylenol_Structure_Lab" class="btn btn-info btn-sm text-dark fw-semibold">Full AR Scene</a>
+      <button type="button" class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#kanjiMarkerModal">
+        Kanji Marker &amp; QR
+      </button>
+    </div>
+  </div>
+
+  <div class="demo-grid">
+    <!-- 3D / AR Viewport -->
+    <div class="viewport-card">
+      <div id="demoCanvasHost"></div>
+      <div id="webcamArHost"></div>
+
+      <div class="hud-top">
+        <div class="hud-pill">
+          <span id="trackingDot" class="status-dot"></span>
+          <span id="trackingStatusText">Virtual Worksheet Mode — Marker Locked</span>
+        </div>
+        <div class="hud-pill">
+          <span id="molMetaBadge">Loading molecule...</span>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <div class="legend-row">
+          <span class="legend-item"><span class="swatch" style="background:#3a3a3a"></span>C</span>
+          <span class="legend-item"><span class="swatch" style="background:#ffffff"></span>H</span>
+          <span class="legend-item"><span class="swatch" style="background:#ff2a2a"></span>O</span>
+          <span class="legend-item"><span class="swatch" style="background:#2563eb"></span>N</span>
+          <span class="legend-item"><span class="swatch" style="background:#eab308"></span>S</span>
+        </div>
+        <div class="hud-pill">
+          <span id="fpsCounter">60 FPS</span>
+          <span class="text-secondary">|</span>
+          <span class="text-info">Drag to orbit · Scroll to zoom</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Right Sidebar Controls -->
+    <div class="controls-card">
+      <!-- Mode Toggle -->
+      <div class="panel-section">
+        <div class="panel-label">
+          <span>1. Rendering Mode</span>
+          <span class="text-secondary" style="font-size:0.7rem;">Zero-install fallback</span>
+        </div>
+        <div class="mode-switch">
+          <button id="btnVirtualMode" type="button" class="btn btn-info text-dark btn-demo">
+            Virtual Worksheet
+          </button>
+          <button id="btnWebcamMode" type="button" class="btn btn-outline-light btn-demo">
+            Live Webcam AR
+          </button>
+        </div>
+        <div id="webcamHint" class="small text-secondary mt-2">
+          Virtual Worksheet mode guarantees smooth screen-sharing in interviews. Switch to Live Webcam AR to scan the Kanji marker with your camera.
+        </div>
+      </div>
+
+      <!-- Molecule / Model Selector -->
+      <div class="panel-section">
+        <div class="panel-label">
+          <span>2. Molecule / Scene Model</span>
+        </div>
+        <select id="moleculeSelect" class="form-select form-select-sm bg-dark text-white border-secondary mb-2">
+          <optgroup label="Client-Side .mol Ball &amp; Stick Parser">
+            <% Object.entries(molCatalog).forEach(([file, info]) => { %>
+              <option value="mol:<%= file %>" <%= file === '1983.mol' ? 'selected' : '' %>>
+                <%= info.name %> (<%= info.formula %>)
+              </option>
+            <% }) %>
+          </optgroup>
+          <optgroup label="Jmol 3D OBJ + MTL Scene Models">
+            <% modelCatalog.forEach((model) => { %>
+              <option value="obj:<%= model.id %>">
+                [3D Scene] <%= model.name %>
+              </option>
+            <% }) %>
+          </optgroup>
+        </select>
+        <div id="molDescription" class="small text-secondary mb-2"></div>
+
+        <div class="btn-group w-100 mb-2" role="group" aria-label="Render style">
+          <button type="button" class="btn btn-sm btn-outline-info active style-btn" data-style="ballstick">Ball &amp; Stick</button>
+          <button type="button" class="btn btn-sm btn-outline-info style-btn" data-style="spacefill">Space-Fill</button>
+          <button type="button" class="btn btn-sm btn-outline-info style-btn" data-style="wireframe">Wireframe</button>
+        </div>
+
+        <div class="d-flex gap-2">
+          <button id="toggleSpinBtn" type="button" class="btn btn-sm btn-outline-light flex-fill">Auto-Spin: ON</button>
+          <button id="resetViewBtn" type="button" class="btn btn-sm btn-outline-secondary flex-fill">Reset Camera</button>
+        </div>
+      </div>
+
+      <!-- AR Tracking & Pose Smoothing Engineering -->
+      <div class="panel-section">
+        <div class="panel-label">
+          <span>3. AR Tracking Stability</span>
+          <span class="text-secondary" style="font-size:0.7rem;">scene-mgmt.js</span>
+        </div>
+        <div class="form-check form-switch mb-2">
+          <input class="form-check-input" type="checkbox" id="toggleSmoothing" checked>
+          <label class="form-check-label small" for="toggleSmoothing">
+            Enable Moving-Average Pose Smoothing &amp; Thresholding
+          </label>
+        </div>
+        <label for="jitterSlider" class="form-label small text-secondary mb-1 d-flex justify-content-between">
+          <span>Simulate Camera Jitter</span>
+          <span id="jitterVal">0.00</span>
+        </label>
+        <input type="range" class="form-range mb-2" id="jitterSlider" min="0" max="0.25" step="0.01" value="0">
+
+        <div class="d-flex gap-2">
+          <button id="simulateOcclusionBtn" type="button" class="btn btn-sm btn-outline-warning flex-fill">
+            Simulate Marker Occlusion
+          </button>
+          <button id="toggleWorksheetBtn" type="button" class="btn btn-sm btn-outline-light flex-fill">
+            Hide Worksheet
+          </button>
+        </div>
+      </div>
+
+      <!-- Cross-Device Compatibility Telemetry -->
+      <div class="panel-section">
+        <div class="panel-label">
+          <span>4. Cross-Device Telemetry</span>
+        </div>
+        <div class="diag-list" id="diagList">
+          <div class="diag-row"><span>WebGL Hardware Render</span><span id="diagWebGL" class="diag-badge diag-ok">Checking...</span></div>
+          <div class="diag-row"><span>ES Modules + Three.js</span><span class="diag-badge diag-ok">Active</span></div>
+          <div class="diag-row"><span>WebRTC Camera API</span><span id="diagCamera" class="diag-badge diag-ok">Checking...</span></div>
+          <div class="diag-row"><span>WebXR Markerless API</span><span id="diagWebXR" class="diag-badge diag-warn">Checking...</span></div>
+          <div class="diag-row"><span>Pointer / Touch Fallback</span><span id="diagTouch" class="diag-badge diag-ok">Ready</span></div>
+        </div>
+      </div>
+
+      <!-- Interview Talking Points -->
+      <div class="panel-section">
+        <div class="panel-label">
+          <span>Interview Talking Points</span>
+          <button class="btn btn-link btn-sm p-0 text-info text-decoration-none" type="button" data-bs-toggle="collapse" data-bs-target="#talkingPointsBody">
+            Toggle
+          </button>
+        </div>
+        <div class="collapse show" id="talkingPointsBody">
+          <ul class="talking-points ps-3 mb-0">
+            <li><strong>Zero-install WebAR:</strong> Runs directly in mobile &amp; desktop browsers via HTML5, Three.js, and AR.js (<code>jsartoolkit5</code>) — no app store download needed.</li>
+            <li><strong>Client-side <code>.mol</code> parser:</strong> Parses PubChem SDF/MOL coordinates and bonds in JS (<code>molFileToJSON</code>) and supports Jmol <code>.obj/.mtl</code> and <code>.glb/.gltf</code> meshes.</li>
+            <li><strong>Jitter-free tracking:</strong> <code>scene-mgmt.js</code> averages the last 5 marker poses, ignores sub-threshold noise, and locks onto <code>lastKnownMarkerPose</code> if the marker is briefly occluded.</li>
+            <li><strong>100% browser fallback:</strong> Detects WebXR/camera availability and falls back cleanly to marker-based AR.js or interactive 3D orbit controls.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Kanji Marker + QR Modal -->
+<div class="modal fade" id="kanjiMarkerModal" tabindex="-1" aria-labelledby="kanjiMarkerModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content bg-dark text-white border-secondary">
+      <div class="modal-header border-secondary">
+        <h5 class="modal-title" id="kanjiMarkerModalLabel">Kanji AR Marker &amp; Mobile QR Link</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <div class="row g-4 align-items-center text-center">
+          <div class="col-md-6">
+            <div class="bg-white p-3 rounded d-inline-block">
+              <img src="/kanji_marker.png" alt="Kanji AR Marker" style="width: 220px; height: 220px; object-fit: contain;" />
+            </div>
+            <p class="small text-secondary mt-2 mb-0">Point a webcam at this Kanji marker while in <strong>Live Webcam AR</strong> mode.</p>
+          </div>
+          <div class="col-md-6">
+            <div id="demoQrBox" class="bg-white p-3 rounded d-inline-block"></div>
+            <p class="small text-secondary mt-2 mb-0">Scan to open <code>/sceneViewer/Tylenol_Structure_Lab</code> (use HTTPS on port 4000 for mobile camera permissions).</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+  import * as THREE from "/js/three.module.js";
+  import { OrbitControls } from "/js/OrbitControls.js";
+  import { createModel } from "/js/scenes/rendering.js";
+  import {
+    smoothMarkerPose,
+    isPoseSignificantlyDifferent,
+    updateLastKnownMarkerPose,
+    getLastKnownMarkerPose,
+    resetMarkerPoseState,
+  } from "/js/scenes/scene-mgmt.js";
+
+  const MOL_CATALOG = <%- JSON.stringify(molCatalog) %>;
+  const MODEL_CATALOG = <%- JSON.stringify(modelCatalog) %>;
+
+  const canvasHost = document.getElementById("demoCanvasHost");
+  const webcamHost = document.getElementById("webcamArHost");
+  const trackingDot = document.getElementById("trackingDot");
+  const trackingStatusText = document.getElementById("trackingStatusText");
+  const molMetaBadge = document.getElementById("molMetaBadge");
+  const molDescriptionEl = document.getElementById("molDescription");
+  const fpsCounter = document.getElementById("fpsCounter");
+
+  // Shared state
+  let currentMode = "virtual"; // 'virtual' | 'webcam'
+  let currentSelection = "mol:1983.mol";
+  let currentStyle = "ballstick";
+  let autoSpin = true;
+  let showWorksheet = true;
+  let smoothingEnabled = true;
+  let jitterAmount = 0;
+  let markerOccluded = false;
+  let cachedMolRaw = null;
+
+  // Virtual 3D scene objects
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, canvasHost.clientWidth / canvasHost.clientHeight, 0.1, 200);
+  camera.position.set(0, 4.2, 6.8);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: "high-performance" });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setSize(canvasHost.clientWidth, canvasHost.clientHeight);
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  canvasHost.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.dampingFactor = 0.08;
+  controls.target.set(0, 1.0, 0);
+
+  // Lights
+  const ambientLight = new THREE.AmbientLight(0xffffff, 0.85);
+  scene.add(ambientLight);
+  const keyLight = new THREE.DirectionalLight(0xffffff, 1.1);
+  keyLight.position.set(5, 10, 7);
+  scene.add(keyLight);
+  const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.45);
+  rimLight.position.set(-6, 4, -5);
+  scene.add(rimLight);
+
+  // Virtual Worksheet + Kanji Marker Desk
+  const deskGroup = new THREE.Group();
+  scene.add(deskGroup);
+
+  const gridHelper = new THREE.GridHelper(14, 14, 0x0ea5e9, 0x1e293b);
+  gridHelper.position.y = -0.02;
+  deskGroup.add(gridHelper);
+
+  const textureLoader = new THREE.TextureLoader();
+  const lessonTexture = textureLoader.load("/images/lesson1.png");
+  const worksheetMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(5.6, 4.3),
+    new THREE.MeshLambertMaterial({ map: lessonTexture, side: THREE.DoubleSide })
+  );
+  worksheetMesh.rotation.x = -Math.PI / 2;
+  worksheetMesh.position.set(0, 0, 0);
+  deskGroup.add(worksheetMesh);
+
+  const kanjiTexture = textureLoader.load("/kanji_marker.png");
+  const markerPlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.5, 1.5),
+    new THREE.MeshBasicMaterial({ map: kanjiTexture, side: THREE.DoubleSide })
+  );
+  markerPlane.rotation.x = -Math.PI / 2;
+  markerPlane.position.set(0, 0.015, 0.3);
+  deskGroup.add(markerPlane);
+
+  // Glowing AR tracking reticle around the Kanji marker
+  const reticleEdges = new THREE.EdgesGeometry(new THREE.BoxGeometry(1.62, 0.04, 1.62));
+  const reticleLine = new THREE.LineSegments(
+    reticleEdges,
+    new THREE.LineBasicMaterial({ color: 0x00d4ff })
+  );
+  reticleLine.position.set(0, 0.02, 0.3);
+  deskGroup.add(reticleLine);
+
+  // Marker Anchor Group (affected by ChemAR's pose smoothing & occlusion lock)
+  const markerAnchorGroup = new THREE.Group();
+  markerAnchorGroup.position.set(0, 1.25, 0.3);
+  scene.add(markerAnchorGroup);
+
+  const moleculeContainer = new THREE.Group();
+  markerAnchorGroup.add(moleculeContainer);
+
+  resetMarkerPoseState();
+  updateLastKnownMarkerPose({
+    position: markerAnchorGroup.position.clone(),
+    rotation: markerAnchorGroup.rotation.clone(),
+    scale: markerAnchorGroup.scale.clone(),
+  });
+
+  // Atom styling (ChemAR CPK palette)
+  const ATOM_RADII = { C: 0.38, H: 0.2, O: 0.34, N: 0.36, S: 0.44, P: 0.46, F: 0.28, Cl: 0.36, Br: 0.4, I: 0.44 };
+  const ATOM_COLORS = {
+    C: 0x3a3a3a,
+    H: 0xf8fafc,
+    O: 0xef4444,
+    N: 0x3b82f6,
+    S: 0xeab308,
+    P: 0xa855f7,
+    F: 0x22c55e,
+    Cl: 0x22c55e,
+    Br: 0xb91c1c,
+    I: 0x7e22ce,
+  };
+
+  function clearGroup(group) {
+    while (group.children.length > 0) {
+      const child = group.children[0];
+      group.remove(child);
+    }
+  }
+
+  function renderMolToGroup(molText, targetGroup, styleMode) {
+    clearGroup(targetGroup);
+    const molObject = molFileToJSON(molText);
+    if (!molObject || !molObject.atoms || molObject.atoms.length === 0) return { atoms: 0, bonds: 0 };
+
+    const xs = molObject.atoms.map((a) => Number(a.position.x));
+    const ys = molObject.atoms.map((a) => Number(a.position.y));
+    const zs = molObject.atoms.map((a) => Number(a.position.z));
+    const center = new THREE.Vector3(
+      (Math.min(...xs) + Math.max(...xs)) / 2,
+      (Math.min(...ys) + Math.max(...ys)) / 2,
+      (Math.min(...zs) + Math.max(...zs)) / 2
+    );
+
+    const span = Math.max(
+      Math.max(...xs) - Math.min(...xs),
+      Math.max(...ys) - Math.min(...ys),
+      Math.max(...zs) - Math.min(...zs),
+      1.8
+    );
+    const normScale = 2.6 / span;
+
+    const inner = new THREE.Group();
+    const isWire = styleMode === "wireframe";
+    const radiusMult = styleMode === "spacefill" ? 2.15 : styleMode === "wireframe" ? 0.45 : 1.0;
+
+    for (const atom of molObject.atoms) {
+      const r = (ATOM_RADII[atom.type] || 0.34) * radiusMult;
+      const color = ATOM_COLORS[atom.type] || 0x94a3b8;
+      const geom = new THREE.SphereGeometry(r, 24, 24);
+      const mat = new THREE.MeshPhongMaterial({ color, wireframe: isWire, shininess: 80 });
+      const mesh = new THREE.Mesh(geom, mat);
+      mesh.position.set(
+        Number(atom.position.x) - center.x,
+        Number(atom.position.y) - center.y,
+        Number(atom.position.z) - center.z
+      );
+      inner.add(mesh);
+    }
+
+    const bondMat = new THREE.MeshPhongMaterial({ color: 0xdbeafe, wireframe: isWire });
+    for (const bond of molObject.bonds) {
+      const a1 = molObject.atoms[Number(bond[0]) - 1];
+      const a2 = molObject.atoms[Number(bond[1]) - 1];
+      if (!a1 || !a2) continue;
+
+      const p1 = new THREE.Vector3(
+        Number(a1.position.x) - center.x,
+        Number(a1.position.y) - center.y,
+        Number(a1.position.z) - center.z
+      );
+      const p2 = new THREE.Vector3(
+        Number(a2.position.x) - center.x,
+        Number(a2.position.y) - center.y,
+        Number(a2.position.z) - center.z
+      );
+      const dist = p1.distanceTo(p2);
+      if (dist <= 0.001) continue;
+
+      const order = Number(bond[2]) || 1;
+      const cylRadius = styleMode === "spacefill" ? 0.04 : order > 1 ? 0.11 : 0.07;
+      const cylGeom = new THREE.CylinderGeometry(cylRadius, cylRadius, dist, 12);
+      cylGeom.translate(0, dist / 2, 0);
+      cylGeom.rotateX(Math.PI / 2);
+
+      const cyl = new THREE.Mesh(cylGeom, bondMat);
+      cyl.position.copy(p1);
+      cyl.lookAt(p2);
+      inner.add(cyl);
+    }
+
+    inner.scale.setScalar(normScale);
+    targetGroup.add(inner);
+    return { atoms: molObject.atoms.length, bonds: molObject.bonds.length };
+  }
+
+  async function loadSelection(selection) {
+    currentSelection = selection;
+    const [kind, id] = selection.split(":");
+
+    if (kind === "mol") {
+      const info = MOL_CATALOG[id] || { name: id, formula: "", description: "" };
+      molDescriptionEl.textContent = info.description || "";
+      const res = await fetch(`/molfiles/${id}`);
+      cachedMolRaw = await res.text();
+      const counts = renderMolToGroup(cachedMolRaw, moleculeContainer, currentStyle);
+      molMetaBadge.textContent = `${info.name} (${info.formula}) · ${counts.atoms} atoms · ${counts.bonds} bonds`;
+      if (currentMode === "webcam" && webcamMarkerRoot) {
+        renderMolToGroup(cachedMolRaw, webcamModelGroup, currentStyle);
+        webcamModelGroup.scale.setScalar(0.45);
+        webcamModelGroup.position.set(0, 0.5, 0);
+      }
+    } else if (kind === "obj") {
+      cachedMolRaw = null;
+      const model = MODEL_CATALOG.find((m) => String(m.id) === String(id));
+      if (!model) return;
+      molDescriptionEl.textContent = model.description || "";
+      clearGroup(moleculeContainer);
+
+      const pivot = await createModel(model, { x: 0, y: 0, z: 0 }, { x: 0, y: 0, z: 0 }, { x: 1, y: 1, z: 1 });
+      if (pivot) {
+        pivot.position.z = 0; // cancel createModel's +0.5 z lift for centered desk view
+        const box = new THREE.Box3().setFromObject(pivot);
+        const size = new THREE.Vector3();
+        const center = new THREE.Vector3();
+        box.getSize(size);
+        box.getCenter(center);
+        const maxDim = Math.max(size.x, size.y, size.z, 0.1);
+        const targetScale = 2.4 / maxDim;
+        pivot.scale.setScalar(targetScale);
+        pivot.position.set(-center.x * targetScale, -center.y * targetScale, -center.z * targetScale);
+        moleculeContainer.add(pivot);
+        molMetaBadge.textContent = `${model.name} · Jmol OBJ + MTL Mesh`;
+      }
+    }
+  }
+
+  // Live Webcam AR (AR.js) state
+  let arRunning = false;
+  let arToolkitSource = null;
+  let arToolkitContext = null;
+  let arScene = null;
+  let arCamera = null;
+  let arRenderer = null;
+  let webcamMarkerRoot = null;
+  let webcamModelGroup = null;
+  let arAnimId = null;
+
+  async function startWebcamAR() {
+    currentMode = "webcam";
+    canvasHost.style.display = "none";
+    webcamHost.style.display = "block";
+    webcamHost.innerHTML = "";
+    document.getElementById("btnWebcamMode").className = "btn btn-info text-dark btn-demo";
+    document.getElementById("btnVirtualMode").className = "btn btn-outline-light btn-demo";
+
+    trackingDot.className = "status-dot amber";
+    trackingStatusText.textContent = "Live Webcam AR — Point camera at Kanji marker";
+
+    arScene = new THREE.Scene();
+    arScene.add(new THREE.AmbientLight(0xffffff, 0.9));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.0);
+    dir.position.set(2, 6, 4);
+    arScene.add(dir);
+
+    arCamera = new THREE.Camera();
+    arScene.add(arCamera);
+
+    arRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+    arRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    arRenderer.setSize(webcamHost.clientWidth, webcamHost.clientHeight);
+    webcamHost.appendChild(arRenderer.domElement);
+
+    arToolkitSource = new THREEx.ArToolkitSource({
+      sourceType: "webcam",
+      sourceWidth: 640,
+      sourceHeight: 480,
+      displayWidth: 640,
+      displayHeight: 480,
+    });
+
+    arToolkitSource.init(
+      function onReady() {
+        if (arToolkitSource.domElement) {
+          webcamHost.appendChild(arToolkitSource.domElement);
+        }
+      },
+      function onError(err) {
+        trackingDot.className = "status-dot red";
+        trackingStatusText.textContent = "Camera unavailable — switch back to Virtual Worksheet";
+        document.getElementById("webcamHint").innerHTML =
+          '<span class="text-warning">Camera permission denied or no webcam detected. Switching to Virtual Worksheet guarantees 100% rendering.</span>';
+        console.warn("AR.js camera error:", err);
+      }
+    );
+
+    arToolkitContext = new THREEx.ArToolkitContext({
+      cameraParametersUrl: "/data/camera_para.dat",
+      detectionMode: "mono",
+      maxDetectionRate: 60,
+      canvasWidth: 640,
+      canvasHeight: 480,
+      imageSmoothingEnabled: true,
+      thresholdMode: "adaptive",
+    });
+
+    arToolkitContext.init(function () {
+      arCamera.projectionMatrix.copy(arToolkitContext.getProjectionMatrix());
+    });
+
+    webcamMarkerRoot = new THREE.Group();
+    arScene.add(webcamMarkerRoot);
+    new THREEx.ArMarkerControls(arToolkitContext, webcamMarkerRoot, {
+      type: "pattern",
+      patternUrl: "/data/kanji.patt",
+    });
+
+    webcamModelGroup = new THREE.Group();
+    arScene.add(webcamModelGroup);
+    if (cachedMolRaw) {
+      renderMolToGroup(cachedMolRaw, webcamModelGroup, currentStyle);
+      webcamModelGroup.scale.setScalar(0.45);
+    }
+
+    arRunning = true;
+    const arLoop = () => {
+      if (!arRunning) return;
+      arAnimId = requestAnimationFrame(arLoop);
+      if (arToolkitSource && arToolkitSource.ready !== false) {
+        arToolkitContext.update(arToolkitSource.domElement);
+      }
+      if (webcamMarkerRoot.visible) {
+        trackingDot.className = "status-dot";
+        trackingStatusText.textContent = "Live Webcam AR — Kanji Marker Detected";
+        webcamModelGroup.visible = true;
+        webcamModelGroup.position.copy(webcamMarkerRoot.position);
+        webcamModelGroup.rotation.copy(webcamMarkerRoot.rotation);
+        if (autoSpin) webcamModelGroup.rotation.y += 0.015;
+      } else {
+        trackingDot.className = "status-dot amber";
+        trackingStatusText.textContent = "Live Webcam AR — Searching for Kanji Marker...";
+      }
+      arRenderer.render(arScene, arCamera);
+    };
+    arLoop();
+  }
+
+  function stopWebcamAR() {
+    arRunning = false;
+    if (arAnimId) cancelAnimationFrame(arAnimId);
+    if (arToolkitSource && arToolkitSource.domElement && arToolkitSource.domElement.srcObject) {
+      const tracks = arToolkitSource.domElement.srcObject.getTracks();
+      tracks.forEach((t) => t.stop());
+    }
+    webcamHost.innerHTML = "";
+    webcamHost.style.display = "none";
+    canvasHost.style.display = "block";
+    currentMode = "virtual";
+    document.getElementById("btnVirtualMode").className = "btn btn-info text-dark btn-demo";
+    document.getElementById("btnWebcamMode").className = "btn btn-outline-light btn-demo";
+    updateTrackingHud();
+  }
+
+  function updateTrackingHud() {
+    if (currentMode !== "virtual") return;
+    if (markerOccluded) {
+      trackingDot.className = "status-dot amber";
+      trackingStatusText.textContent = "Marker Occluded — Holding Last Known Pose (scene-mgmt.js)";
+      reticleLine.material.color.setHex(0xf59e0b);
+    } else {
+      trackingDot.className = "status-dot";
+      trackingStatusText.textContent = smoothingEnabled
+        ? "Virtual Worksheet — Marker Locked (Smoothing ON)"
+        : "Virtual Worksheet — Marker Locked (Raw Pose)";
+      reticleLine.material.color.setHex(0x00d4ff);
+    }
+  }
+
+  // UI bindings
+  document.getElementById("btnVirtualMode").addEventListener("click", () => {
+    if (currentMode !== "virtual") stopWebcamAR();
+  });
+  document.getElementById("btnWebcamMode").addEventListener("click", () => {
+    if (currentMode !== "webcam") startWebcamAR();
+  });
+
+  document.getElementById("moleculeSelect").addEventListener("change", (e) => {
+    loadSelection(e.target.value);
+  });
+
+  document.querySelectorAll(".style-btn").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll(".style-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      currentStyle = btn.dataset.style;
+      if (cachedMolRaw) {
+        renderMolToGroup(cachedMolRaw, moleculeContainer, currentStyle);
+      }
+    });
+  });
+
+  document.getElementById("toggleSpinBtn").addEventListener("click", (e) => {
+    autoSpin = !autoSpin;
+    e.target.textContent = `Auto-Spin: ${autoSpin ? "ON" : "OFF"}`;
+  });
+
+  document.getElementById("resetViewBtn").addEventListener("click", () => {
+    camera.position.set(0, 4.2, 6.8);
+    controls.target.set(0, 1.0, 0);
+    controls.update();
+    moleculeContainer.rotation.set(0, 0, 0);
+  });
+
+  document.getElementById("toggleSmoothing").addEventListener("change", (e) => {
+    smoothingEnabled = e.target.checked;
+    resetMarkerPoseState();
+    updateTrackingHud();
+  });
+
+  document.getElementById("jitterSlider").addEventListener("input", (e) => {
+    jitterAmount = parseFloat(e.target.value);
+    document.getElementById("jitterVal").textContent = jitterAmount.toFixed(2);
+  });
+
+  document.getElementById("simulateOcclusionBtn").addEventListener("click", (e) => {
+    markerOccluded = !markerOccluded;
+    e.target.textContent = markerOccluded ? "Restore Marker View" : "Simulate Marker Occlusion";
+    updateTrackingHud();
+  });
+
+  document.getElementById("toggleWorksheetBtn").addEventListener("click", (e) => {
+    showWorksheet = !showWorksheet;
+    deskGroup.visible = showWorksheet;
+    e.target.textContent = showWorksheet ? "Hide Worksheet" : "Show Worksheet";
+  });
+
+  // Compatibility diagnostics
+  (async function runDiagnostics() {
+    const glOk = Boolean(renderer && renderer.getContext());
+    document.getElementById("diagWebGL").textContent = glOk ? "Active (WebGL)" : "Unavailable";
+    const camOk = Boolean(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    const camBadge = document.getElementById("diagCamera");
+    camBadge.textContent = camOk ? "Supported" : "Fallback Active";
+    camBadge.className = `diag-badge ${camOk ? "diag-ok" : "diag-warn"}`;
+
+    const xrBadge = document.getElementById("diagWebXR");
+    if ("xr" in navigator) {
+      try {
+        const supported = await navigator.xr.isSessionSupported("immersive-ar");
+        xrBadge.textContent = supported ? "Supported" : "Desktop Fallback";
+        xrBadge.className = `diag-badge ${supported ? "diag-ok" : "diag-warn"}`;
+      } catch {
+        xrBadge.textContent = "Desktop Fallback";
+      }
+    } else {
+      xrBadge.textContent = "Desktop Fallback";
+    }
+  })();
+
+  // QR Code for modal
+  new QRCode(document.getElementById("demoQrBox"), {
+    text: `${window.location.origin}/sceneViewer/Tylenol_Structure_Lab`,
+    width: 190,
+    height: 190,
+    correctLevel: QRCode.CorrectLevel.H,
+  });
+
+  // Resize handling
+  window.addEventListener("resize", () => {
+    if (!canvasHost.clientWidth || !canvasHost.clientHeight) return;
+    camera.aspect = canvasHost.clientWidth / canvasHost.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(canvasHost.clientWidth, canvasHost.clientHeight);
+  });
+
+  // Animation loop with ChemAR pose smoothing + occlusion persistence
+  let frames = 0;
+  let lastFpsTime = performance.now();
+
+  function animate() {
+    requestAnimationFrame(animate);
+
+    if (currentMode === "virtual") {
+      if (autoSpin) {
+        moleculeContainer.rotation.y += 0.009;
+      }
+
+      if (markerOccluded) {
+        // Hold last known marker pose even when marker is occluded
+        const lastPose = getLastKnownMarkerPose();
+        if (lastPose) {
+          markerAnchorGroup.position.copy(lastPose.position);
+          markerAnchorGroup.rotation.copy(lastPose.rotation);
+        }
+      } else {
+        const basePos = new THREE.Vector3(0, 1.25, 0.3);
+        const jx = (Math.random() - 0.5) * jitterAmount;
+        const jy = (Math.random() - 0.5) * jitterAmount;
+        const jz = (Math.random() - 0.5) * jitterAmount;
+
+        const rawPose = {
+          position: basePos.clone().add(new THREE.Vector3(jx, jy, jz)),
+          rotation: new THREE.Euler(jy * 0.4, jx * 0.4, jz * 0.4),
+          scale: new THREE.Vector3(1, 1, 1),
+        };
+
+        if (smoothingEnabled) {
+          if (isPoseSignificantlyDifferent(rawPose, getLastKnownMarkerPose())) {
+            const smoothed = smoothMarkerPose(rawPose);
+            markerAnchorGroup.position.copy(smoothed.position);
+            markerAnchorGroup.rotation.copy(smoothed.rotation);
+            updateLastKnownMarkerPose(smoothed);
+          }
+        } else {
+          markerAnchorGroup.position.copy(rawPose.position);
+          markerAnchorGroup.rotation.copy(rawPose.rotation);
+        }
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+
+    frames++;
+    const now = performance.now();
+    if (now - lastFpsTime >= 500) {
+      fpsCounter.textContent = `${Math.round((frames * 1000) / (now - lastFpsTime))} FPS`;
+      frames = 0;
+      lastFpsTime = now;
+    }
+  }
+
+  loadSelection(currentSelection);
+  animate();
+</script>
+
+<%- include('partials/footer') %>

@@ -109,6 +109,7 @@
      <span> ◄ Back to Scenes</span> 
     </a>
     <button type="button" class="btn UIButton" data-bs-toggle="modal" data-bs-target="#myModal">How does AR work?</button>
+    <button type="button" id="previewFallbackBtn" class="btn btn-info text-dark fw-semibold">Preview 3D (No Marker)</button>
    
     <br />
   </div>
@@ -176,6 +177,7 @@
         var markerRoot1, markerRoot2, markerVisible;
         // Track marker pose state
         var lastFrameMarkerVisible = false;
+        var previewFallbackActive = false;
 
         function initialize() {
 
@@ -290,6 +292,24 @@
           document.body.appendChild(button);
           button.addEventListener("click", startAR);
 
+          const previewBtn = document.getElementById("previewFallbackBtn");
+          if (previewBtn) {
+            previewBtn.addEventListener("click", () => {
+              previewFallbackActive = !previewFallbackActive;
+              previewBtn.textContent = previewFallbackActive ? "Exit 3D Preview" : "Preview 3D (No Marker)";
+              if (previewFallbackActive) {
+                loadSceneMoleculesIfNeeded();
+                moleculeARGroup.visible = true;
+                moleculeARGroup.position.set(0, 0, -2.5);
+                moleculeARGroup.rotation.set(0, 0, 0);
+                moleculeARGroup.scale.set(1, 1, 1);
+                document.body.style.background = "radial-gradient(circle at center, #1e293b 0%, #0f172a 100%)";
+              } else if (!markerRoot1.visible) {
+                document.body.style.background = "";
+              }
+            });
+          }
+
 
           ////////////////////////////////////////////////////////////
           // setup markerRoots
@@ -319,11 +339,51 @@
         }
 
 
+        function loadSceneMoleculesIfNeeded() {
+          if (moleculeARGroup.modelsLoaded) return;
+          moleculeARGroup.modelsLoaded = true;
+          for (let item of moleculeData.molecules) {
+            const consistentScale = item.scale || { x: 0.15, y: 0.15, z: 0.15 };
+            const modelPosition = item.position || { x: 0, y: 0, z: 0 };
+            createModel(
+              item.modelInfo,
+              modelPosition,
+              item.rotation,
+              consistentScale
+            ).then((molecule) => {
+              if (molecule) {
+                molecule.modelPosition = modelPosition;
+                if (typeof adjustMolToMarker === 'function') {
+                  adjustMolToMarker(molecule, molecule, markerRoot1);
+                }
+                activeMolecules.push(molecule);
+                molecule.traverse(function(child) {
+                    if (child.isMesh) {
+                        child.castShadow = false;
+                        child.receiveShadow = false;
+                    }
+                });
+                if (typeof outlinePass !== 'undefined' && outlinePass.selectedObjects) {
+                  outlinePass.selectedObjects.push(molecule);
+                }
+                moleculeARGroup.add(molecule);
+              }
+            });
+          }
+          scene.add(moleculeARGroup);
+        }
+
         /**
          * update() - called every frame
          * Handles AR marker tracking, pose smoothing, and model state
          */
         function update() {
+          if (previewFallbackActive) {
+            moleculeARGroup.visible = true;
+            moleculeARGroup.rotation.y += 0.008;
+            return;
+          }
+
           // update artoolkit on every frame
           if (arToolkitSource.ready !== false){
             arToolkitContext.update(arToolkitSource.domElement);
@@ -334,42 +394,7 @@
 
           if (markerVisible) {
             // On first detection, load and add models to moleculeARGroup and scene
-            if (!moleculeARGroup.modelsLoaded) {
-              moleculeARGroup.modelsLoaded = true;
-              // Load models only once, when marker is first seen
-              for (let item of moleculeData.molecules) {
-                // Increased starting scale for better visibility
-                const consistentScale = { x: 0.15, y: 0.15, z: 0.15 };
-                // Use item.position from scene data for displacement
-                const modelPosition = item.position || { x: 0, y: 0, z: 0 };
-                createModel(
-                  item.modelInfo,
-                  modelPosition,
-                  item.rotation,
-                  consistentScale
-                ).then((molecule) => {
-                  if (molecule) {
-                    // Explicitly store the intended position for adjustMolToMarker
-                    molecule.modelPosition = modelPosition;
-                    if (typeof adjustMolToMarker === 'function') {
-                      adjustMolToMarker(molecule, molecule, markerRoot1);
-                    }
-                    activeMolecules.push(molecule);
-                    molecule.traverse(function(child) {
-                        if (child.isMesh) {
-                            child.castShadow = false;
-                            child.receiveShadow = false;
-                        }
-                    });
-                    if (typeof outlinePass !== 'undefined' && outlinePass.selectedObjects) {
-                      outlinePass.selectedObjects.push(molecule);
-                    }
-                    moleculeARGroup.add(molecule);
-                  }
-                });
-              }
-              scene.add(moleculeARGroup);
-            }
+            loadSceneMoleculesIfNeeded();
             moleculeARGroup.visible = true;
             // Get current marker pose
             let pose = {
@@ -433,13 +458,13 @@
         document.addEventListener("touchstart", function(event) {
           event.preventDefault();
           //grab x and y positions for 1 finger touch (prepare to drag)
-          if(touches.length == 1) {
+          if(event.touches.length == 1) {
             initialX = event.touches[0].clientX;
             initialY = event.touches[0].clientY;
           }
 
           //if a user places two fingers, they likley wish to pinch for zoom in/out controls, grab the distance between the two fingers
-          if(touches.length == 2) {
+          if(event.touches.length == 2) {
             //calculate the initial distance              
             const dx = event.touches[1].clientX - event.touches[0].clientX;
             const dy = event.touches[1].clientY - event.touches[0].clientY;
@@ -462,8 +487,8 @@
             moleculeARGroup.rotation.y += diffX * 0.05;
               
             //reset position to new position
-            initialX = touches[0].clientX;
-            initialY = touches[0].clientY;
+            initialX = event.touches[0].clientX;
+            initialY = event.touches[0].clientY;
           }
 
           //pinch to zoom
@@ -500,7 +525,7 @@
         document.getElementById("myModal").addEventListener("touchend", function(event) {
           event.preventDefault();
           //if user goes from 2 fingers to 1, they may want to now drag, reset drag to current x and y positions
-          if(touches.length == 1) {
+          if(event.touches.length == 1) {
             initialX = event.touches[0].clientX;
             initialY = event.touches[0].clientY;
           }

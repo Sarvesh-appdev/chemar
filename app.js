@@ -15,6 +15,7 @@ var logger = require("morgan");
 var bodyParser = require('body-parser');
 
 var indexRouter = require('./routes/index');
+var demoRouter = require('./routes/demo');
 var adminRouter = require('./routes/admin');
 var allAdminRouter = require('./routes/allAdmin')
 var modelsRouter = require('./routes/models');
@@ -74,6 +75,7 @@ app.use(express.urlencoded({ extended: true }));
 initializeCache();
 
 app.use('/', indexRouter);
+app.use('/demo', demoRouter);
 app.use('/users', usersRouter);
 app.use('/molecules', moleculeRouter);
 app.use('/catalog', catalogRouter);
