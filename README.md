@@ -1,6 +1,7 @@
 # ChemAR
 
 ### **Project Repository:** https://git.cs.dal.ca/belcher/chemar-winter-2023
+**Project Demo: ** http://localhost:8000/demo
 
 ## Table of Contents:
 - [ChemAR-Winter-2023](#chemar-winter-2023)
